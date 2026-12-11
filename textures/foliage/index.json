@@ -1,0 +1,82 @@
+{
+ "LeafSet010": {
+  "meanLinear": [
+   0.1811,
+   0.338,
+   0.0186
+  ],
+  "leaves": 4
+ },
+ "LeafSet016": {
+  "meanLinear": [
+   0.3023,
+   0.4529,
+   0.0726
+  ],
+  "leaves": 6
+ },
+ "LeafSet014": {
+  "meanLinear": [
+   0.2718,
+   0.4166,
+   0.0864
+  ],
+  "leaves": 6
+ },
+ "LeafSet004": {
+  "meanLinear": [
+   0.0612,
+   0.1303,
+   0.0082
+  ],
+  "leaves": 6
+ },
+ "LeafSet022": {
+  "meanLinear": [
+   0.2312,
+   0.3808,
+   0.0637
+  ],
+  "leaves": 6
+ },
+ "LeafSet020": {
+  "meanLinear": [
+   0.4092,
+   0.5518,
+   0.1072
+  ],
+  "leaves": 5
+ },
+ "LeafSet023": {
+  "meanLinear": [
+   0.2434,
+   0.4438,
+   0.0354
+  ],
+  "leaves": 6
+ },
+ "LeafSet019": {
+  "meanLinear": [
+   0.067,
+   0.1559,
+   0.038
+  ],
+  "leaves": 3
+ },
+ "LeafSet027": {
+  "meanLinear": [
+   0.4269,
+   0.2882,
+   0.012
+  ],
+  "leaves": 9
+ },
+ "Grass004": {
+  "meanLinear": [
+   0.1219,
+   0.1561,
+   0.032
+  ],
+  "turf": true
+ }
+}

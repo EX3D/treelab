@@ -1,0 +1,39 @@
+{
+ "about": "grass blade atlas, dev/mkgrassatlas.py \u2014 the owner's own blade strips",
+ "slotW": 64,
+ "h": 1024,
+ "slots": [
+  {
+   "name": "green",
+   "dry": false
+  },
+  {
+   "name": "green-b",
+   "dry": false
+  },
+  {
+   "name": "fine",
+   "dry": false
+  },
+  {
+   "name": "blue-green",
+   "dry": false
+  },
+  {
+   "name": "dry",
+   "dry": true
+  },
+  {
+   "name": "dark",
+   "dry": false
+  },
+  {
+   "name": "green-m",
+   "dry": false
+  },
+  {
+   "name": "fine-m",
+   "dry": false
+  }
+ ]
+}

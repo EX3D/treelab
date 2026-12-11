@@ -1,0 +1,5 @@
+weeds.webp: leaf, flower and clover cards from Poly Haven (polyhaven.com) models dandelion_01, nettle_plant, weed_plant_02, shrub_sorrel_01, celandine_01, CC0 1.0 (public domain); the fern, the herb leaf, the grass blade strips and the dandelion clock (Pasto PFD/Low) are EX3D's own; the seed plumes are drawn by the script. Recomposed by dev/mkweedatlas.py.
+blades.jpg / blades_mat.jpg: EX3D's own blade strips (dev/mkgrassatlas.py).
+weeds.webp (2026-11-11): the daisy's and the poppy's petals (Petalo-Blanco / Petalo-Rojo) and the flower eye (from Dandelion-Flower) are EX3D's own (Naturales, Pasto PFD), added by dev/mkweedatlas.py --add.
+
+wrack, wrack2, seagrass, kelp, drift, drift2 (weeds.webp slots 19, 23-27): generated with Gemini for EX3D by the owner (2026-11-21), keyed and fitted by dev/seacards.py.

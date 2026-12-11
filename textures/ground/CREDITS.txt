@@ -1,0 +1,4 @@
+Ground layers (Ground103, Ground071, ScatteredLeaves009, Ground078, Gravel043, Ground080, Ground037, Ground106, Ground110) and the stones (Rock051) from ambientCG.com, CC0 1.0 (public domain). Resized and packed by dev/mkgroundatlas.py.
+Layer 10 (asphalt): the owner's own texture (Z:	extura para renders\Asfaltos: Asphalt_albedo_XL + its heightmap → normal / roughness), 512 px.
+Layers 11-13 (the large-scale turf variation, render/treelod.js macroTurf): Grass001 and Grass005 from ambientCG.com, CC0 1.0; aerial_grass_rock from polyhaven.com, CC0 1.0 (public domain). Resized and appended by dev/mkgroundatlas.py --append-macro.
+Layers 14-21 (the natural palette: rock ground by slope, turf variants): rock_face_03, rocks_ground_05, mossy_rock, withered_grass, grass_ground, sparse_grass, leafy_grass, rocky_terrain_02 from polyhaven.com, CC0 1.0 (public domain). Resized and appended by dev/mkgroundatlas.py --append-palette.

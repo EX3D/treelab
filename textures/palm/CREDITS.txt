@@ -1,0 +1,2 @@
+Palm textures (barks, crownshaft, cane, leaflets, fan leaves, dead frond, fruit): generated with Google Gemini for EX3D Studio by its owner
+(2026-11-20), source images kept in dev/palm-gen/ (not deployed); tiled, keyed and mapped by dev/palmtex.py. Prompts: docs/ROADMAP-palms.md §8.

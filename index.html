@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EX3D Tree Lab</title>
+<meta name="description" content="High-resolution procedural trees, palms and grasses in the browser: growth, wind, 2D drawings, impostors measured against the mesh.">
+<style>
+  :root { --bg: #0f1310; --fg: #e8eee6; --dim: #9aa79a; --line: #2a332b; --acc: #8fd36a; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 11px/1.35 system-ui, sans-serif; overflow: hidden; }
+  canvas { position: static; display: block; }
+  #view, #pt, #d2 { position: fixed; inset: 0; width: 100vw; height: 100vh; touch-action: none; }
+  #pt { display: none; background: #000; }
+  #d2 { display: none; background: #fff; z-index: 1; }
+  body.traced #pt { display: block; }
+  /* the controls: one compact bar that wraps — a small pane keeps the tree in sight (▾ folds it to its first row) */
+  #hud { position: fixed; left: 6px; top: 6px; max-width: calc(100vw - 12px); max-height: calc(100vh - 40px); box-sizing: border-box; overflow: auto; background: rgba(10, 14, 11, 0.84); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; z-index: 2; }
+  body.min #hud > :not(#top) { display: none; }
+  /* sections inside sections: each folds; the open ones are remembered (this browser) */
+  details.sec { border-top: 1px solid var(--line); }
+  details > summary { list-style: none; display: flex; align-items: center; gap: 6px; user-select: none; padding: 4px 2px; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: '▸'; color: var(--acc); width: 1em; flex: none; }
+  details[open] > summary::before { content: '▾'; }
+  details.sec > summary { color: var(--fg); font-weight: 600; }
+  details.sec details { margin: 0 0 2px 6px; padding-left: 6px; border-left: 2px solid var(--line); }
+  #callist button { min-width: 0; padding: 1px 5px; } #callist .ok { border-color: var(--acc); color: var(--acc); } #callist .fix { border-color: #d98a5a; color: #e6a47c; } #callist .cur { background: #33472c; }
+  @media (pointer: coarse), (max-width: 640px) {
+    html, body { font-size: 14px; }
+    #hud { left: 0; top: 0; right: 0; max-width: 100vw; max-height: calc(100vh - 64px); border-radius: 0 0 10px 10px; padding: 4px 8px; }
+    button, select, input[type=number], input[type=text] { min-height: 34px; padding: 4px 10px; }
+    input[type=number] { width: 64px; } input[type=range] { width: 150px; height: 30px; } input[type=checkbox] { width: 20px; height: 20px; }
+    details > summary { padding: 10px 2px; }
+    .row { gap: 6px 10px; margin: 4px 0; }
+    .hg { grid-template-columns: auto minmax(90px, 1fr) 60px !important; width: auto !important; }
+    #sp { max-width: 46vw; }
+  }
+  #stats { font: 10.5px/1.4 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; margin: 2px 0; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+  .seg b { color: var(--dim); font-weight: 500; margin-right: 2px; }
+  select, input { background: #1a211b; color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 3px; font: inherit; }
+  input[type=number] { width: 46px; }
+  input[type=range] { width: 90px; padding: 0; accent-color: var(--acc); }
+  button { background: #1f2a20; color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px; cursor: pointer; font: inherit; }
+  button:hover { border-color: var(--acc); }
+  button.on { border-color: var(--acc); color: var(--acc); background: #24361f; }
+  summary { cursor: pointer; color: var(--dim); }
+  .hint { color: var(--dim); max-width: 620px; }
+  #state { color: var(--acc); }
+  #legend { color: var(--dim); }
+  /* the Habit panel: age · pruning · the species' habit · foliage — sliders made from TreeGrown.PARAMS */
+  #habit.off summary { opacity: 0.55; }
+  #habp { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: flex-start; }
+  .hg { display: grid; grid-template-columns: auto 92px 44px; gap: 1px 5px; align-items: center; }
+  .hg h4 { grid-column: 1 / -1; margin: 3px 0 1px; font: 600 10.5px system-ui; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .hg label { white-space: nowrap; cursor: help; }
+  .hg label.ch { color: var(--acc); }
+  .hg input[type=number] { width: 44px; }
+  #legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 8px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="statbar" style="position:fixed;left:0;right:0;bottom:0;z-index:3;padding:3px 8px calc(3px + env(safe-area-inset-bottom));background:rgba(10,14,11,0.84);border-top:1px solid #2c3a2f;color:#cfe3c4;font:11px/1.35 ui-monospace,Consolas,monospace;display:flex;gap:4px 14px;flex-wrap:wrap;align-items:center"><label title="draw every frame so the frames a second are real (off: the view draws only when something changes, the numbers stand still)" style="display:flex;gap:4px;align-items:center"><input id="statlive" type="checkbox" checked> live</label><span id="statfps"></span><span id="statdraw"></span><span id="statmem"></span></div>
+<canvas id="ovl" style="position:fixed;left:0;top:0;pointer-events:none;z-index:1"></canvas>
+<canvas id="pt"></canvas>
+<canvas id="d2"></canvas>
+<canvas id="cmp" style="position:fixed; right:8px; bottom:8px; image-rendering:pixelated; border:1px solid #445; display:none; background:#9fb9d6; z-index:2"></canvas>
+<div id="hud">
+  <div class="row" id="top">
+    <button id="fold" title="fold the controls">▾</button>
+    <span class="seg"><button id="prev" title="previous species (←)">◀</button><select id="sp"><option value="maple">maple</option><option value="birch">birch</option><option value="beech">beech</option><option value="oak">oak</option><option value="ash">ash</option><option value="poplar">poplar</option><option value="willow">weeping willow</option><option value="jacaranda">jacaranda</option><option value="coastal">coastal tree</option><option value="umbrella">umbrella tree</option><option value="bamboo">bamboo (clump)</option><option value="shrub">shrub</option><option value="laurel">laurel (shrub)</option><option value="boxwood">box ball</option><option value="hedge">hedge plant</option><option value="strelitzia">bird of paradise</option><option value="sago">sago palm</option><option value="datepalm">date palm</option><option value="coconut">coconut palm</option><option value="royal">royal palm</option><option value="banana">banana</option><option value="canarydate">Canary Island date palm</option><option value="sylvester">Sylvester date palm</option><option value="pygmydate">pygmy date palm</option><option value="pindo">pindo palm</option><option value="queen">queen palm</option><option value="king">king palm</option><option value="foxtail">foxtail palm</option><option value="christmas">Christmas palm</option><option value="bottle">bottle palm</option><option value="spindle">spindle palm</option><option value="triangle">triangle palm</option><option value="fishtail">fishtail palm</option><option value="kentia">kentia palm (clump)</option><option value="areca">areca palm (clump)</option><option value="parlor">parlor palm (clump)</option><option value="bamboopalm">bamboo palm (clump)</option><option value="mexicanfan">Mexican fan palm</option><option value="californiafan">California fan palm</option><option value="windmill">windmill palm</option><option value="bismarckia">silver fan palm</option><option value="cabbagepalm">cabbage palm</option><option value="chinesefan">Chinese fan palm</option><option value="mediterraneanfan">Mediterranean fan palm (clump)</option><option value="ladypalm">lady palm (clump)</option><option value="paurotis">Everglades palm (clump)</option><option value="sawpalmetto">saw palmetto (clump)</option><option value="yucca">yucca</option><option value="cordyline">cabbage tree</option><option value="dragontree">dragon tree</option><option value="ponytail">ponytail palm</option><option value="tussock">tussock</option><option value="ryegrass">ryegrass</option><option value="bluegrass">bluegrass</option><option value="fescue">fescue</option><option value="bermuda">bermuda</option><option value="meadowgrass">meadowgrass</option><option value="timothy">timothy</option><option value="wildoat">wildoat</option><option value="bluefescue">bluefescue</option><option value="fountaingrass">fountaingrass</option><option value="feathergrass">feathergrass</option><option value="pampas">pampas</option><option value="miscanthus">miscanthus</option><option value="beachgrass">beachgrass</option><option value="reed">reed</option><option value="cattail">cattail</option><option value="rush">rush</option><option value="sedge">sedge</option><option value="papyrus">papyrus</option><option value="scotspine">Scots pine</option><option value="pine">pine</option><option value="spruce">spruce</option><option value="fir">fir</option><option value="larch">larch</option></select><button id="next" title="next species (→)">▶</button></span>
+    <span id="state">loading…</span>
+  </div>
+  <details class="sec" id="sPlant" open><summary>Plant</summary>
+    <div class="row">
+    <span class="seg"><label>seed <input id="seed" type="number" value="3" min="1"></label><button id="sdp" title="previous seed (↓): another individual of the same species">−</button><button id="sdn" title="next seed (↑)">+</button></span>
+    <span class="seg" title="a MODEL species: a finished high-resolution tree model as level 0, its far picture photographed from it — tested here like any species"><button id="mload" title=".glb — or .gltf with its .bin and images, picked together">Load model…</button><button id="msave" title="keep the shown model species in this browser, with its measured impostor">Save</button><button id="mdel" title="take the shown model species out of this browser">✕</button><input id="mfile" type="file" multiple accept=".glb,.gltf,.bin,image/*" style="display:none"></span>
+    <label title="the height at maturity — any value: nothing holds a tree to what its species grows to">H m <input id="h" type="number" value="" placeholder="auto" min="0.3" step="0.5"></label>
+    <label title="leaves ×: 1 = the tree's own, 0 = bare (whatever the species or the season), between = that share of them">leaves <input id="lvs" type="number" value="1" min="0" max="1" step="0.1" style="width:3.2em"></label>
+    <label title="grown: a broadleaf grown year by year at full resolution (model/treegrown.js), a needle tree on its own form (model/coniferform.js) · crown form: a broadleaf drawn into its crown outline (model/broadform.js) · light grower: the app's coarse skeleton">skeleton <select id="form"><option value="">grown</option><option value="crown">crown form</option><option value="grower">light grower</option></select></label>
+      <label title="THE DEVICE'S TREE: the same tree carried with fewer, larger leaves and without its hair-thin twigs (model/treelite.js) — triangles AND memory. full = the tree as built">device <select id="tier"><option value="">full</option><option value="laptop">laptop · 900 k</option><option value="tablet">tablet · 500 k</option><option value="phone">phone · 250 k</option></select></label>
+    <button id="go">Grow</button>
+    </div>
+    <div class="row"><button id="litemeas" title="the device's tree against the full tree at each size on screen, worst of 3 sides (the impostor's own measure)">Measure against the full tree</button><span id="liteout" class="hint"></span></div>
+  <details id="habit">
+    <summary>age · pruning · habit <span id="habn"></span></summary>
+    <div class="row"><button id="habr" title="back to the species' own values">Reset</button><button id="habc" title="the changed values as JSON — to the clipboard and the console (what to bake into the species)">Copy</button><span class="hint" id="habh">A grown broadleaf's own parameters: change one, the tree regrows; the seed picks the individual. Kept per species (this browser).</span></div>
+    <div id="habp"></div>
+  </details>
+  </details>
+  <details class="sec" id="sView"><summary>View · season · wind</summary>
+  <div class="row">
+    <span class="seg" title="how the tree is drawn"><b>show</b><button data-m="shaded">Shaded</button><button data-m="wire" style="display:none">Geometry</button><button data-m="parts">Parts</button><button data-m="skel">Skeleton</button><button data-m="2d">2D</button></span>
+    <span class="seg" title="the level of detail: hero = every needle true size round the view's centre · tree = level 0 · impostor = level 3 · auto = by size on screen"><b>detail</b><button data-l="hero">Hero</button><button data-l="0">Tree</button><button data-l="3" title="level 3: the whole tree as one impostor (a grid of photographs of level 0)">Impostor</button><button data-l="auto">Auto</button></span>
+    <span class="seg" title="the tree's height on screen: what each level looks like at that size"><b>on screen</b><button data-px="0">fit</button><button data-px="400">400</button><button data-px="200">200</button><button data-px="100">100</button><button data-px="50">50 px</button></span>
+  </div>
+  <div class="row">
+    <span class="seg"><b>wind</b><input id="wind" type="range" min="0" max="25" step="1" value="0"><span id="windv">0 m/s</span></span>
+    <label>from ° <input id="wdir" type="number" value="30" step="15"></label>
+    <label>gusts <input id="wgust" type="number" value="0.3" min="0" max="1" step="0.1"></label>
+    <label>season <select id="season"><option value="spring">spring</option><option value="summer" selected>summer</option><option value="1.5">turning</option><option value="autumn">autumn</option><option value="late">late autumn</option><option value="winter">winter</option></select></label>
+    <span class="seg"><b>view</b><button data-v="tree">Tree</button><button data-v="branch">Branch</button><button data-v="under">Under</button><button data-v="edge">Edge-on</button></span>
+  </div>
+  <div class="row" id="legend" style="display:none"></div>
+  </details>
+  <details class="sec" id="impd"><summary>Impostor <span id="impn"></span></summary>
+    <div class="row">
+      <span class="seg" title="both halves share one camera and one light: any difference you see comes from the impostor itself"><b>view</b><button data-iv="split">Tree | Impostor</button><button data-iv="blink" title="the tree and its impostor swapped in place: what a hand-over would pop">Blink</button><button data-iv="imp">Impostor</button><button data-iv="">off</button></span>
+      <span class="seg" title="what the impostor's pixels hold"><b>show</b><button data-id="0">Lit</button><button data-id="1">Albedo</button><button data-id="2">Normal</button><button data-id="3">Depth</button><button data-id="4" title="the weight of each of the 3 photographs blended (red · green · blue)">Frames</button><button data-id="5">Coverage</button></span>
+      <label title="turn the view slowly"><input id="impturn" type="checkbox"> turn</label>
+    </div>
+    <details id="sBake"><summary>bake · measure</summary>
+    <div class="row">
+      <label title="the size of one photograph">frame px <select id="impres"><option>48</option><option>64</option><option selected>96</option><option>128</option><option>192</option><option>256</option><option>384</option><option>512</option></select></label>
+      <label title="photographs a side of the grid (N × N directions over the upper half)">grid <select id="impgrid"><option>6</option><option>8</option><option>10</option><option selected>12</option><option>16</option><option>20</option></select></label>
+      <label title="after a bake: the coverage cut and the colour measured against the tree (off = the raw bake)"><input id="impmatch" type="checkbox" checked> match to the tree</label>
+      <button id="impbake">Bake</button>
+      <label title="the tree's height on screen, px">on screen <input id="imppx" type="number" value="200" min="8" step="10"> px</label>
+      <button id="impmeas" title="the difference at this size, worst of 5 sides: d = colour (noise = the tree against itself half a pixel off) · sil = cover · con = contrast">Measure</button>
+      <button id="impfind" title="the same over every size: the largest size from which the impostor passes">Find hand-over</button>
+    </div>
+    </details>
+    <details id="sSet"><summary>settings</summary>
+    <div class="hg" id="impsl" style="grid-template-columns:auto 150px 52px;width:max-content"></div>
+    </details>
+  </details>
+  <details class="sec" id="sForest"><summary>Forest test</summary>
+    <div class="row">
+      <span class="seg" title="the same plant many times over: each one drawn as the tree or as its impostor by its own height on screen — move through it and watch the hand-over"><b>forest</b><button data-fo="0">1</button><button data-fo="100">100</button><button data-fo="400">400</button><button data-fo="1600">1600</button></span>
+      <label title="a plant taller than this on screen is the full tree, smaller is its impostor (0 = all trees · 99999 = all impostors)">hand over at <input id="fopx" type="number" value="150" min="0" step="10"> px</label>
+      <label title="how many DIFFERENT trees of the species grow in the forest (each seed = its own mesh and its own impostor atlas: watch the memory and the frames a second on the bar below)">seeds <select id="foseeds"><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option></select></label>
+      <label title="every plant its own turn about the trunk and its own size (× 0.75 … 1.25), trees and impostors alike"><input id="fovar" type="checkbox" checked> vary turn + size</label>
+      <label title="what the forest is drawn with: each plant by its size on screen (the real thing) · every plant as the full tree · every plant as its impostor">show <select id="fomode"><option value="auto">by size on screen</option><option value="trees">all trees</option><option value="imp">all impostors</option></select></label>
+      <label title="tint the impostors so the hand-over line shows"><input id="fotint" type="checkbox"> highlight impostors</label>
+      <span id="foout" class="hint"></span>
+    </div>
+    <div class="row"><button id="park" title="ALL the species side by side, each with the levels its policy gives it — zoom out and every one becomes its impostor (detail: Tree = the trees only · Impostor = impostors only · Auto = by size on screen)">All species</button></div>
+  </details>
+  <details class="sec" id="sField"><summary>Field · ground cover</summary>
+    <div class="hint">The app's own ground cover on a square: every look the terrain has, grown as a view grows it. The bar below reads its cost.</div>
+    <div class="row">
+      <span class="seg"><button id="fprev" title="previous look">◀</button><select id="flook"></select><button id="fnext" title="next look">▶</button></span>
+      <span class="seg" title="the side of the square, metres"><b>size</b><button data-fs="10">10 m</button><button data-fs="30">30 m</button><button data-fs="100">100 m</button><button data-fs="300">300 m</button><button data-fs="0">off</button></span>
+      <label title="how much grass the view draws — the app's own presets (a phone gets Light, a laptop Balanced, a strong GPU Dense)">amount <select id="famt"><option value="balanced">Balanced</option><option value="light">Light</option><option value="dense">Dense</option></select></label>
+      <span class="seg"><b>view</b><button data-fv="kneel">Kneeling</button><button data-fv="stand">Standing</button><button data-fv="over">Overview</button><button id="fwalk" title="walk: an eye 1.7 m up that goes straight ahead — drag looks round and steers, the wheel changes the eye's height, Space stops and goes">Walk</button><select id="fwspd" title="how fast the walk goes"><option value="1.4">1.4 m/s · walking</option><option value="4">4 m/s · running</option><option value="12">12 m/s · driving</option><option value="0.3">0.3 m/s · slow</option></select></span>
+      <label title="rings on the ground at round distances from the eye, in metres; orange = where blades hand over to photographs, with its fade band"><input type="checkbox" id="fscale" checked> distance scale</label>
+      <button id="ftrees" title="a hundred trees of the plant above on the field, with their impostors: grass and trees drawn together">＋ trees</button>
+      <label title="time of day: the app's own sun and sky (render/sun.js, render/sky.js) light the lab - the default site, 21 June">time <input type="range" id="tod" min="5.5" max="18.5" step="0.25" value="15" style="width:110px"> <span id="todv">15:00</span></label>
+      <label title="the ground under the grass: plain soil, or wearing the grass's own colour as a lawn's turf does in the app (darker = more shade between the blades)">ground <select id="fturf"><option value="0.45">grass colour, shaded</option><option value="0.7">grass colour, light shade</option><option value="1">grass colour, unshaded</option><option value="0">plain soil</option></select></label>
+    </div>
+    <div class="row"><span id="fout" class="hint">off — pick a size</span></div>
+    <details id="sFar" open><summary>far grass</summary>
+      <div class="row">
+        <span title="past the blades the field is photographs of the REAL ground cover of this look (every blade and lawn plant), taken from a grid of directions like a tree's">far grass</span>
+        <label title="a patch narrower than this on screen is drawn as its photograph; wider, as its blades">hand over at <input id="fppx" type="number" value="400" min="20" step="20"> px</label>
+        <label title="the size of one photograph of a patch">frame px <select id="fpres"><option>96</option><option>128</option><option selected>160</option><option>224</option><option>320</option></select></label>
+        <label title="the far patches follow the field's drifts — dry places, the colour drift, where the flowers gather — as the near blades do; off = one even patch everywhere"><input id="fpdrift" type="checkbox" checked> drifts</label>
+        <label title="past the hand-over the blades thin out tuft by tuft, standing over the photographs, to this many times the hand-over distance: 1 = they end at the hand-over">blades thin to <select id="fpreach"><option value="1">×1</option><option value="2">×2</option><option value="3" selected>×3</option><option value="4">×4</option></select></label>
+        <label title="how deep the band is where blades thin out and photographs come in underneath, as a share of the hand-over distance: narrow reads as a line, wide costs more blades">blend band <select id="fpfade"><option value="0.3">narrow (0.3)</option><option value="0.6">0.6</option><option value="0.9" selected>wide (0.9)</option><option value="1.3">very wide (1.3)</option></select></label>
+        <label title="tint the patches drawn as photographs"><input id="fpmark" type="checkbox"> highlight patches</label>
+      </div>
+      <div class="row"><span id="fpout" class="hint"></span></div>
+    </details>
+  </details>
+  <details class="sec" id="sNear"><summary>Near tree · thinning</summary>
+    <div class="row">
+      <label title="THE NEAR TREE THINNED BY ITS SIZE ON SCREEN: once a leaf would be smaller than the size at the right, fewer leaves are drawn and each one grows to keep the crown as full (the leaves about to go shrink away: no pop); twigs thinner than a quarter pixel go too. The same mesh, nothing baked."><input id="thinon" type="checkbox"> thin the near tree</label>
+      <label title="the smallest a leaf is drawn on screen, px: below it the leaves are thinned and grown">leaf px <input id="thinpx" type="number" value="1.5" min="0.5" max="12" step="0.25"></label>
+      <button id="thinmeas" title="the thinned tree against the full tree at each size, worst of 3 sides (the same measure as the impostor's)">Measure thinning</button>
+      <span id="thinout" class="hint"></span>
+    </div>
+  </details>
+  <details class="sec" id="sCal"><summary>Calibration <span id="caln" class="hint"></span></summary>
+    <div class="hint">Judge each plant by eye, alone and in a group, then keep its settings and your verdict. Saved in this browser; Export gives the table.</div>
+    <div class="row">
+      <span class="seg"><b>look</b><button id="calalone" title="one plant, the tree and its impostor taking turns in the same place — watch what changes">Alone · blink</button><button id="calsplit" title="tree left, impostor right, one camera">Alone · side by side</button><button id="calgroup" title="100 plants, each the tree or its impostor by its size on screen — walk the camera through and watch the hand-over">Group of 100</button><button id="calmark" title="the same group with the impostors tinted">Group · highlighted</button></span>
+    </div>
+    <div class="row">
+      <span class="seg"><b>verdict</b><button id="calok" title="this plant's impostor is right: keep the settings as they stand">✓ looks right</button><button id="calfix" title="this plant needs work: keep the settings and the note for later">✗ needs work</button><button id="calclr" title="forget this plant's saved settings and verdict">clear</button></span>
+      <input id="calnote" type="text" placeholder="note (what is off)" style="flex:1;min-width:120px">
+    </div>
+    <div class="row"><button id="calnext" title="the next plant without a verdict">Next unjudged ▶</button><button id="calexp" title="the whole table as a file (and on the clipboard)">Export</button><span id="calstate" class="hint"></span></div>
+    <details id="sCalList"><summary>all plants</summary><div id="callist" class="row"></div></details>
+  </details>
+  <details id="more">
+    <summary>tracer</summary>
+    <div class="row">
+      <label style="display:none">reference <select id="ref"><option value="">none</option><option value="island_tree_01">island_tree_01 (broadleaf)</option><option value="jacaranda_tree">jacaranda_tree (broadleaf)</option><option value="fir_tree_01">fir_tree_01 (conifer, 456 MB)</option></select></label>
+      <button id="trace">Trace</button><button id="live">Live</button><label>spp <input id="spp" type="number" value="256" min="16" step="16"></label><label>EV <input id="ev" type="number" value="0" step="0.5"></label>
+    </div>
+    <div id="stats" style="display:none"></div>
+    <div class="hint">Drag orbit · right-drag pan · wheel zoom · ← → species. MIT licence · source: see README.md. Console: HiresLab.grow({ species, seed, H, form, grow: { age: 25, lift: 3 } }), .habit({ stand: 2 }) / .habit(null), .mode('wire' | 'parts' | 'skel' | '2d'), .lod('hero' | 0 | 2 | 'auto'), .onScreen(100), .wind({ speed: 8, dir: 30, gusts: 0.3 }), .view('branch'), .season('autumn'), .bake(), .compare({ px: 120 }), await .trace({ spp }), await .ref('island_tree_01'), .measure(), .plan()</div>
+  </details>
+    <div id="impout" style="font:10.5px/1.4 ui-monospace,Consolas,monospace;white-space:pre;overflow-x:auto"></div>
+</div>
+<script>
+  // every script fresh, in order (the lab changes all the time)
+  (function load(list) {
+    if (!list.length) return;
+    const s = document.createElement('script'); s.src = list[0] + '?v=' + Date.now(); s.async = false;
+    s.onload = () => load(list.slice(1)); document.body.appendChild(s);
+  })(['js/render/quality.js', 'js/render/memledger.js', 'js/model/plantpresets.js', 'js/model/plantgrow.js', 'js/model/treeannual.js', 'js/model/coniferform.js', 'js/model/broadform.js', 'js/model/treegrown.js', 'js/model/frondform.js', 'js/model/caneform.js', 'js/model/conifershoots.js', 'js/model/treehires.js', 'js/model/treelevels.js', 'js/model/treelite.js', 'js/render/treehires3d.js', 'js/render/treeimpostor.js', 'js/render/treecards3d.js', 'js/render/treemodel.js', 'js/render/grassfar.js', 'js/render/wind.js', 'js/render/sun.js', 'js/render/sky.js', 'js/render/flowerheads.js', 'js/render/greenery.js', 'js/model/carve.js', 'js/model/grassplants.js', 'js/model/lawn.js', 'js/render/grassprefs.js', 'js/render/grassfield.js', 'js/render/grassao.js', 'js/render/terrainheight.js', 'js/render/grasscards.js', 'js/render/grass.js', 'js/render/grassrings.js', 'js/render/grassringlive.js', 'js/render/grassblocks.js', 'js/render/pt/bvh.js', 'js/render/pt/scene.js', 'js/render/pt/bsdf.js', 'js/render/pt/kernel.js', 'js/render/pt/tracer.js', 'js/render/filefind.js', 'js/render/gltf.js', 'js/render/pt/fromapp.js', 'lab/synth.js', 'lab/labscene.js', 'lab/hires.js']);
+</script>
+</body>
+</html>

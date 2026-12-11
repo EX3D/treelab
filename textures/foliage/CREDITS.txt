@@ -1,0 +1,4 @@
+Leaf atlases (LeafSet010, LeafSet016, LeafSet014, LeafSet004, LeafSet022, LeafSet020, LeafSet023, LeafSet019, LeafSet027), bark (Bark012, Bark014, Bark004, Bark007) and turf (Grass004) from ambientCG.com, CC0 1.0 (public domain). Recomposed by dev/foliage.py.
+lilypad.jpg: a water-lily pad image supplied by the owner (generated image, 2026-11-12), cropped and scaled by hand (1024 px).
+
+bark/PalmCoco (coconut palm bark): from the studio owner's own texture library (Palm006 scan), used and shipped with the owner's leave; resized by dev/palmbark.py.
