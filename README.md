@@ -7,7 +7,9 @@ Plain script files on three.js, no build step.
 The lab is the workbench where the vegetation of [EX3D Studio](https://www.ex3d.com/studio/) is tuned. This repository holds the lab
 and the 50 scripts it runs on, nothing else of the app.
 
-**Live:** https://www.ex3d.com/treelab/ · **Film (88 s):** https://www.ex3d.com/treelab/treelab-showcase.mp4
+**Live:** https://www.ex3d.com/treelab/
+
+**Films:** [the lab in 88 s](https://www.ex3d.com/treelab/treelab-showcase.mp4) · [ground cover and every species, 150 s](https://www.ex3d.com/treelab/treelab-ground-species.mp4)
 
 ## Run it
 
