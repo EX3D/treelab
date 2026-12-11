@@ -9,7 +9,17 @@ and the 50 scripts it runs on, nothing else of the app.
 
 **Live:** https://www.ex3d.com/treelab/
 
-**Films:** [the lab in 88 s](https://www.ex3d.com/treelab/treelab-showcase.mp4) · [ground cover and every species, 150 s](https://www.ex3d.com/treelab/treelab-ground-species.mp4)
+## Films
+
+Click a preview for the full film (with sound).
+
+[![The lab in 88 seconds: 2D drawing, 3D view, wind, growth, groups, level by size on screen, impostor overlays](media/film1.webp)](https://www.ex3d.com/treelab/treelab-showcase.mp4)
+
+**The lab in 88 seconds**: 2D drawing · 3D view · wind · growth · groups · level by size on screen · impostor overlays
+
+[![Ground cover and every species, 150 seconds: looks, scale, amount, wind, far grass, walk, time of day, 104 species](media/film2.webp)](https://www.ex3d.com/treelab/treelab-ground-species.mp4)
+
+**Ground cover and every species, 150 seconds**: 11 looks · from a blade to a field · amount · wind · far grass · walk · time of day · all 104 species
 
 ## Run it
 
